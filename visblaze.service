@@ -1,0 +1,15 @@
+[Unit]
+Description=Visblaze Linux Agent
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/ubuntu/visblaze
+ExecStart=/home/ubuntu/visblaze/visblaze-agent
+Restart=on-failure
+Environment=API_PORT=8080
+# Environment=CLOUD_URL=https://your-api.com/ingest
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visblaze Agent Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 20px; background: #f4f6f8; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1, h2 { color: #2c3e50; }
+        .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .metric { font-size: 24px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+        .status-pass { color: green; font-weight: bold; }
+        .status-fail { color: red; font-weight: bold; }
+        .status-other { color: orange; font-weight: bold; }
+        .refresh-btn { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .refresh-btn:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Visblaze Agent Dashboard</h1>
+        <button class="refresh-btn" onclick="fetchData()">Refresh Data</button>
+
+        <div class="card">
+            <h2>Host Information</h2>
+            <div id="host-info">Loading...</div>
+        </div>
+
+        <div class="card">
+            <h2>CIS Benchmark Results</h2>
+            <table id="cis-table">
+                <thead><tr><th>ID</th><th>Description</th><th>Status</th><th>Details</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Installed Packages (<span id="pkg-count">0</span>)</h2>
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table id="pkg-table">
+                    <thead><tr><th>Name</th><th>Version</th><th>Type</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + "/api/v1";
+
+        async function fetchData() {
+            try {
+                // Host Info
+                const hostRes = await fetch(`${API_BASE}/host`);
+                const hostData = await hostRes.json();
+                renderHost(hostData);
+
+                // CIS
+                const cisRes = await fetch(`${API_BASE}/cis`);
+                const cisData = await cisRes.json();
+                renderCIS(cisData);
+
+                // Packages
+                const pkgRes = await fetch(`${API_BASE}/packages`);
+                const pkgData = await pkgRes.json();
+                renderPackages(pkgData);
+            } catch (e) {
+                console.error("Error fetching data:", e);
+                alert("Failed to fetch data from agent API.");
+            }
+        }
+
+        function renderHost(data) {
+            if (!data) return;
+            const html = `
+                <p><strong>Hostname:</strong> ${data.hostname}</p>
+                <p><strong>OS:</strong> ${data.os} (${data.arch})</p>
+                <p><strong>CPUs:</strong> ${data.num_cpu}</p>
+                <p><strong>Go Version:</strong> ${data.go_version}</p>
+            `;
+            document.getElementById('host-info').innerHTML = html;
+        }
+
+        function renderCIS(data) {
+            const tbody = document.querySelector('#cis-table tbody');
+            tbody.innerHTML = '';
+            if (!data) return;
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                let statusClass = 'status-other';
+                if (item.status === 'PASS') statusClass = 'status-pass';
+                if (item.status === 'FAIL') statusClass = 'status-fail';
+                
+                tr.innerHTML = `
+                    <td>${item.id}</td>
+                    <td>${item.description}</td>
+                    <td class="${statusClass}">${item.status}</td>
+                    <td>${item.details}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPackages(data) {
+            const tbody = document.querySelector('#pkg-table tbody');
+            tbody.innerHTML = '';
+            if (!data) return;
+            document.getElementById('pkg-count').textContent = data.length;
+            
+            // Limit to first 100 for display performance if list is huge
+            const displayData = data.slice(0, 500); 
+            
+            displayData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${item.name}</td><td>${item.version}</td><td>${item.type}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Initial load
+        fetchData();
+    </script>
+</body>
+</html>

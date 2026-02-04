@@ -1,0 +1,11 @@
+# Binaries
+bin/
+visblaze-agent
+visblaze-agent.exe
+
+# OS specific checks
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
